@@ -24,7 +24,7 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
-      className="fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2"
+      className="fixed right-4 bottom-4 left-4 z-50 flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm"
     >
       {toasts.map((toast) => {
         const Icon = TOAST_ICONS[toast.variant];

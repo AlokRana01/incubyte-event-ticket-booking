@@ -16,8 +16,21 @@ interface LocationState {
   registeredEmail?: string;
 }
 
+function getPostLoginDestination(
+  fromPath: string | undefined,
+  role: 'USER' | 'ADMIN' | undefined,
+): string {
+  if (!fromPath || fromPath === '/login') {
+    return '/events';
+  }
+  if (fromPath.startsWith('/admin') && role !== 'ADMIN') {
+    return '/events';
+  }
+  return fromPath;
+}
+
 export function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,10 +44,12 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    const redirectTo = state?.from?.pathname && state.from.pathname !== '/login'
-      ? state.from.pathname
-      : '/events';
-    return <Navigate to={redirectTo} replace />;
+    return (
+      <Navigate
+        to={getPostLoginDestination(state?.from?.pathname, user?.role)}
+        replace
+      />
+    );
   }
 
   const validate = (): boolean => {
@@ -65,9 +80,10 @@ export function LoginPage() {
     try {
       const signedInUser = await login({ email: email.trim(), password });
       showToast(`Welcome back, ${signedInUser.name}!`, 'success');
-      const destination = state?.from?.pathname && state.from.pathname !== '/login'
-        ? state.from.pathname
-        : '/events';
+      const destination = getPostLoginDestination(
+        state?.from?.pathname,
+        signedInUser.role,
+      );
       navigate(destination, { replace: true });
     } catch (err) {
       const apiErr = err as ApiError;

@@ -1,14 +1,30 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminRoute } from '../components/common/AdminRoute';
 import { ProtectedRoute } from '../components/common/ProtectedRoute';
 import { AppShell } from '../components/layout/AppShell';
 import { NotFoundPage } from '../pages/NotFoundPage';
-import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
-import { BookingsPage } from '../pages/bookings/BookingsPage';
-import { EventDetailsPage } from '../pages/events/EventDetailsPage';
-import { EventsPage } from '../pages/events/EventsPage';
+
+const EventsPage = lazy(() =>
+  import('../pages/events/EventsPage').then((module) => ({ default: module.EventsPage })),
+);
+const EventDetailsPage = lazy(() =>
+  import('../pages/events/EventDetailsPage').then((module) => ({
+    default: module.EventDetailsPage,
+  })),
+);
+const BookingsPage = lazy(() =>
+  import('../pages/bookings/BookingsPage').then((module) => ({
+    default: module.BookingsPage,
+  })),
+);
+const AdminEventsPage = lazy(() =>
+  import('../pages/admin/AdminEventsPage').then((module) => ({
+    default: module.AdminEventsPage,
+  })),
+);
 
 export function AppRouter() {
   return (

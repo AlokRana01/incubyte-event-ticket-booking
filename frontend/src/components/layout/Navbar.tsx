@@ -11,9 +11,9 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = () => {
-    logout();
     setMobileOpen(false);
-    navigate('/login', { replace: true });
+    navigate('/login', { replace: true, state: null });
+    logout();
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
