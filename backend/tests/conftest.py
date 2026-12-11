@@ -6,6 +6,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -20,6 +21,18 @@ def test_engine():
     """Run Alembic migrations on the PostgreSQL test database and yield its engine."""
     settings = get_settings()
     test_url = settings.sqlalchemy_test_database_url
+    dev_url = settings.sqlalchemy_database_url
+
+    parsed_test = make_url(test_url)
+    parsed_dev = make_url(dev_url)
+    if (
+        parsed_test.database == parsed_dev.database
+        and parsed_test.host == parsed_dev.host
+        and parsed_test.port == parsed_dev.port
+    ):
+        raise RuntimeError(
+            "Test database must not match the development database.",
+        )
 
     alembic_cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
@@ -44,7 +57,7 @@ def db_session(test_engine) -> Generator[Session, None, None]:
         bind=test_engine,
     )
     with test_engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE users CASCADE"))
+        conn.execute(text("TRUNCATE TABLE events, users CASCADE"))
 
     session = testing_session_local()
     try:

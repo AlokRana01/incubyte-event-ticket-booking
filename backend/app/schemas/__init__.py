@@ -4,8 +4,18 @@ from app.schemas.auth import (
     UserRegisterRequest,
     UserResponse,
 )
+from app.schemas.event import (
+    EventCreateRequest,
+    EventResponse,
+    EventSearchFilters,
+    EventUpdateRequest,
+)
 
 __all__ = [
+    "EventCreateRequest",
+    "EventResponse",
+    "EventSearchFilters",
+    "EventUpdateRequest",
     "TokenResponse",
     "UserLoginRequest",
     "UserRegisterRequest",
