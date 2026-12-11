@@ -1,18 +1,194 @@
 import { Ticket } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BookingCard } from '../../components/bookings/BookingCard';
+import { CancelBookingDialog } from '../../components/bookings/CancelBookingDialog';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { AnimatedList } from '../../components/reactbits/AnimatedList';
+import { CountUp } from '../../components/reactbits/CountUp';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorBanner } from '../../components/ui/ErrorBanner';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import { getMyBookings } from '../../services/bookingService';
+import type { ApiError } from '../../types/api';
+import type { BookingItem } from '../../types/booking';
+
+type BookingFilterTab = 'ALL' | 'CONFIRMED' | 'CANCELLED';
 
 export function BookingsPage() {
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [activeTab, setActiveTab] = useState<BookingFilterTab>('ALL');
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [bookingToCancel, setBookingToCancel] = useState<BookingItem | null>(null);
+
+  const loadBookings = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getMyBookings();
+      setBookings(Array.isArray(data) ? data : []);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setError(apiErr.message || 'Unable to load your bookings.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadBookings();
+  }, [loadBookings]);
+
+  const counts = useMemo(
+    () => ({
+      ALL: bookings.length,
+      CONFIRMED: bookings.filter((b) => b.booking_status === 'CONFIRMED').length,
+      CANCELLED: bookings.filter((b) => b.booking_status === 'CANCELLED').length,
+    }),
+    [bookings],
+  );
+
+  const filteredBookings = useMemo(() => {
+    if (activeTab === 'ALL') return bookings;
+    return bookings.filter((b) => b.booking_status === activeTab);
+  }, [bookings, activeTab]);
+
+  const handleBookingUpdated = () => {
+    void loadBookings();
+  };
+
   return (
     <section>
       <PageHeader
         title="My Bookings"
-        subtitle="Review your confirmed and cancelled ticket reservations."
+        subtitle="Track your confirmed reservations, price snapshots, and cancellations."
+        actions={
+          <Link to="/events">
+            <Button variant="outline">Browse Events</Button>
+          </Link>
+        }
       />
-      <EmptyState
-        icon={<Ticket className="h-6 w-6" />}
-        title="My Bookings Ready"
-        description="Your booking history and cancellation workflow will be connected in the next step."
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            Total Bookings
+          </p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">
+            <CountUp to={counts.ALL} />
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            Confirmed
+          </p>
+          <p className="mt-1 text-2xl font-bold text-emerald-700">
+            <CountUp to={counts.CONFIRMED} />
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            Cancelled
+          </p>
+          <p className="mt-1 text-2xl font-bold text-rose-700">
+            <CountUp to={counts.CANCELLED} />
+          </p>
+        </div>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Filter bookings by status"
+        className="mb-6 inline-flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs"
+      >
+        {(
+          [
+            { key: 'ALL', label: `All (${counts.ALL})` },
+            { key: 'CONFIRMED', label: `Confirmed (${counts.CONFIRMED})` },
+            { key: 'CANCELLED', label: `Cancelled (${counts.CANCELLED})` },
+          ] as const
+        ).map((tab) => {
+          const selected = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveTab(tab.key)}
+              className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                selected
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {error && (
+        <div className="mb-6">
+          <ErrorBanner
+            title="Could not load bookings"
+            message={error}
+            onRetry={loadBookings}
+          />
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="space-y-4">
+          <LoadingSkeleton lines={3} />
+          <LoadingSkeleton lines={3} />
+        </div>
+      ) : filteredBookings.length === 0 ? (
+        <EmptyState
+          icon={<Ticket className="h-6 w-6" />}
+          title={
+            activeTab === 'ALL'
+              ? 'No bookings yet'
+              : `No ${activeTab.toLowerCase()} bookings`
+          }
+          description={
+            activeTab === 'ALL'
+              ? 'Explore upcoming events and reserve your first tickets.'
+              : 'Bookings matching this status will appear here.'
+          }
+          action={
+            activeTab === 'ALL' ? (
+              <Link to="/events">
+                <Button>Explore Events</Button>
+              </Link>
+            ) : (
+              <Button variant="outline" onClick={() => setActiveTab('ALL')}>
+                Show All Bookings
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <AnimatedList
+          items={filteredBookings}
+          getKey={(b) => b.id}
+          className="space-y-4"
+          renderItem={(booking) => (
+            <BookingCard
+              booking={booking}
+              onRequestCancel={(item) => setBookingToCancel(item)}
+            />
+          )}
+        />
+      )}
+
+      <CancelBookingDialog
+        booking={bookingToCancel}
+        isOpen={Boolean(bookingToCancel)}
+        onClose={() => setBookingToCancel(null)}
+        onCancelled={handleBookingUpdated}
       />
     </section>
   );

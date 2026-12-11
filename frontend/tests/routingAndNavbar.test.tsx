@@ -6,9 +6,11 @@ import { AuthProvider } from '../src/context/AuthContext';
 import { ToastProvider } from '../src/context/ToastContext';
 import { AppRouter } from '../src/routes/AppRouter';
 import * as authService from '../src/services/authService';
+import * as eventService from '../src/services/eventService';
 import { setStoredToken } from '../src/utils/tokenStorage';
 
 vi.mock('../src/services/authService');
+vi.mock('../src/services/eventService');
 
 function renderAppAt(path: string) {
   return render(
@@ -26,6 +28,8 @@ describe('Routing, Guards, and Navbar', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.resetAllMocks();
+    vi.mocked(eventService.getUpcomingEvents).mockResolvedValue([]);
+    vi.mocked(eventService.getAdminEvents).mockResolvedValue([]);
   });
 
   it('redirects unauthenticated users from protected and admin routes to /login', async () => {
