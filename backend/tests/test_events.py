@@ -412,6 +412,70 @@ async def test_upcoming_event_listing_excludes_past_events(
     assert codes == ["FUT-001", "FUT-002"]
 
 
+async def test_admin_event_listing_includes_past_and_inactive_events(
+    client: httpx.AsyncClient,
+    db_session: Session,
+) -> None:
+    """GET /api/events/admin returns all events for ADMIN and rejects non-admins."""
+    user_token = _create_user_and_token(
+        db_session,
+        email="user-admin-list@example.com",
+        role=UserRole.USER,
+    )
+    admin_token = _create_user_and_token(
+        db_session,
+        email="admin-list-all@example.com",
+        role=UserRole.ADMIN,
+    )
+    now = datetime.now(UTC)
+    _seed_event(
+        db_session,
+        event_code="ADM-PAST",
+        name="Past Event",
+        venue="Old Hall",
+        category="concert",
+        event_date=now - timedelta(days=5),
+        ticket_price=Decimal("20.00"),
+    )
+    inactive_event = Event(
+        event_code="ADM-INACT",
+        name="Inactive Event",
+        venue="Side Stage",
+        category="theatre",
+        event_date=now + timedelta(days=5),
+        ticket_price=Decimal("30.00"),
+        available_seats=40,
+        is_active=False,
+    )
+    db_session.add(inactive_event)
+    db_session.commit()
+    _seed_event(
+        db_session,
+        event_code="ADM-FUT",
+        name="Future Active Event",
+        venue="Main Arena",
+        category="conference",
+        event_date=now + timedelta(days=12),
+        ticket_price=Decimal("50.00"),
+    )
+
+    assert (await client.get("/api/events/admin")).status_code == 401
+    assert (
+        await client.get(
+            "/api/events/admin",
+            headers={"Authorization": f"Bearer {user_token}"},
+        )
+    ).status_code == 403
+
+    admin_resp = await client.get(
+        "/api/events/admin",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_resp.status_code == 200
+    codes = [item["event_code"] for item in admin_resp.json()]
+    assert set(codes) == {"ADM-PAST", "ADM-INACT", "ADM-FUT"}
+
+
 def _seed_search_dataset(db_session: Session) -> datetime:
     base = datetime.now(UTC)
     _seed_event(

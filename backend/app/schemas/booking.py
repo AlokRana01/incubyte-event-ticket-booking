@@ -26,6 +26,20 @@ class EventAddSeatsRequest(BaseModel):
     seats: StrictInt = Field(..., gt=0)
 
 
+class BookingEventSummary(BaseModel):
+    """Summary of the event linked to a booking."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    event_date: datetime
+    is_active: bool
+
+
 class BookingResponse(BaseModel):
     """Public booking representation with server-computed price snapshot."""
 
@@ -41,3 +55,4 @@ class BookingResponse(BaseModel):
     booking_status: BookingStatus
     created_at: datetime
     updated_at: datetime
+    event: BookingEventSummary

@@ -24,6 +24,7 @@ from app.services.event_service import (
     add_event_seats,
     create_event,
     delete_event,
+    list_all_events,
     list_upcoming_events,
     search_upcoming_events,
     update_event,
@@ -77,6 +78,19 @@ def search_events_endpoint(
 ) -> list[Event]:
     """Search upcoming events by name, venue, category, date range, and price range."""
     return search_upcoming_events(db, filters)
+
+
+@router.get(
+    "/admin",
+    response_model=list[EventResponse],
+    status_code=status.HTTP_200_OK,
+)
+def list_all_events_admin_endpoint(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+) -> list[Event]:
+    """List all events including past and inactive events (Admin only)."""
+    return list_all_events(db)
 
 
 @router.put(

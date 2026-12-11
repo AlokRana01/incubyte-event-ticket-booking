@@ -75,6 +75,12 @@ def list_upcoming_events(db: Session) -> list[Event]:
     return list(db.scalars(stmt).all())
 
 
+def list_all_events(db: Session) -> list[Event]:
+    """Return all events (upcoming, past, active, inactive) for admin management."""
+    stmt = select(Event).order_by(Event.event_date.desc())
+    return list(db.scalars(stmt).all())
+
+
 def search_upcoming_events(db: Session, filters: EventSearchFilters) -> list[Event]:
     """Search upcoming events using optional independent or combined filters."""
     stmt = _upcoming_events_query()

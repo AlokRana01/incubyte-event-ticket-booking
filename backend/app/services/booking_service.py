@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event
@@ -46,6 +46,15 @@ class BookingCancellationNotAllowedError(Exception):
 def _generate_booking_reference() -> str:
     """Generate a unique human-readable booking reference."""
     return f"BKG-{secrets.token_hex(6).upper()}"
+
+
+def _load_booking_with_event(db: Session, booking_id: uuid.UUID) -> Booking | None:
+    """Fetch a booking along with its linked event metadata."""
+    return db.scalar(
+        select(Booking)
+        .options(joinedload(Booking.event))
+        .where(Booking.id == booking_id),
+    )
 
 
 def create_booking(
@@ -111,14 +120,15 @@ def create_booking(
         db.rollback()
         raise
 
-    db.refresh(booking)
-    return booking
+    loaded = _load_booking_with_event(db, booking.id)
+    return loaded if loaded is not None else booking
 
 
 def list_user_bookings(db: Session, *, user_id: uuid.UUID) -> list[Booking]:
     """Return bookings belonging to the given user, newest first."""
     stmt = (
         select(Booking)
+        .options(joinedload(Booking.event))
         .where(Booking.user_id == user_id)
         .order_by(Booking.created_at.desc())
     )
@@ -132,7 +142,7 @@ def get_booking_for_caller(
     caller: User,
 ) -> Booking:
     """Retrieve a booking while enforcing owner or admin authorization."""
-    booking = db.get(Booking, booking_id)
+    booking = _load_booking_with_event(db, booking_id)
     if booking is None:
         raise BookingNotFoundError("Booking not found.")
     if booking.user_id != caller.id and caller.role != UserRole.ADMIN:
@@ -181,5 +191,5 @@ def cancel_booking(
         db.rollback()
         raise
 
-    db.refresh(booking)
-    return booking
+    loaded = _load_booking_with_event(db, booking.id)
+    return loaded if loaded is not None else booking

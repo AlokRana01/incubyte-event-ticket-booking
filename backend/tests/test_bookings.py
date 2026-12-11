@@ -386,6 +386,58 @@ async def test_booking_history_returns_only_authenticated_users_bookings(
     assert [b["id"] for b in me_a.json()] == [r1.json()["id"]]
 
 
+async def test_booking_response_includes_nested_event_metadata_for_past_events(
+    client: httpx.AsyncClient,
+    db_session: Session,
+) -> None:
+    """Bookings include nested event metadata even when the event is in the past."""
+    user, token = _create_user_and_token(db_session, email="meta-past@example.com")
+    past_event = _seed_event(
+        db_session,
+        event_code="EVT-META-PAST",
+        name="Historic Show",
+        venue="Legacy Theater",
+        category="theatre",
+        event_date=datetime.now(UTC) - timedelta(days=3),
+        ticket_price=Decimal("45.00"),
+        available_seats=10,
+    )
+    past_booking = Booking(
+        booking_reference="BKG-METAPAST1",
+        user_id=user.id,
+        event_id=past_event.id,
+        quantity=2,
+        unit_price=Decimal("45.00"),
+        total_amount=Decimal("90.00"),
+        booking_status=BookingStatus.CONFIRMED,
+    )
+    db_session.add(past_booking)
+    db_session.commit()
+    db_session.refresh(past_booking)
+
+    me_resp = await client.get(
+        "/api/bookings/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert me_resp.status_code == 200
+    items = me_resp.json()
+    assert len(items) == 1
+    assert items[0]["event"]["id"] == str(past_event.id)
+    assert items[0]["event"]["event_code"] == "EVT-META-PAST"
+    assert items[0]["event"]["name"] == "Historic Show"
+    assert items[0]["event"]["venue"] == "Legacy Theater"
+    assert items[0]["event"]["category"] == "theatre"
+    assert items[0]["event"]["is_active"] is True
+    assert "event_date" in items[0]["event"]
+
+    detail_resp = await client.get(
+        f"/api/bookings/{past_booking.id}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["event"]["name"] == "Historic Show"
+
+
 async def test_booking_ownership_is_enforced_and_admin_rbac_applies(
     client: httpx.AsyncClient,
     db_session: Session,
