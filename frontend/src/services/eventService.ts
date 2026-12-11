@@ -61,3 +61,18 @@ export async function addEventSeats(
   );
   return data;
 }
+
+export async function uploadEventImage(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await apiClient.post<{ image_url: string }>(
+    '/api/events/upload-image',
+    formData,
+    {
+      headers: {
+        'Content-Type': undefined,
+      },
+    },
+  );
+  return data.image_url;
+}

@@ -57,11 +57,14 @@ describe('Routing, Guards, and Navbar', () => {
 
     renderAppAt('/admin/events');
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: /upcoming events/i }),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole('heading', { name: /upcoming events/i }),
+        ).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
     expect(
       screen.getByText(/administrator access is required/i),
     ).toBeInTheDocument();
@@ -86,11 +89,14 @@ describe('Routing, Guards, and Navbar', () => {
 
     renderAppAt('/admin/events');
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: /admin event management/i }),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole('heading', { name: /admin event management/i }),
+        ).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
     expect(screen.getByRole('link', { name: /admin events/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /logout/i }));

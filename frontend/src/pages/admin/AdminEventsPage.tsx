@@ -1,10 +1,18 @@
-import { Calendar, Plus } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  PauseCircle,
+  Plus,
+  Sparkles,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AddSeatsModal } from '../../components/admin/AddSeatsModal';
 import { AdminEventTable } from '../../components/admin/AdminEventTable';
 import { DeleteEventDialog } from '../../components/admin/DeleteEventDialog';
 import { EventFormModal } from '../../components/admin/EventFormModal';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { AnimatedContent } from '../../components/reactbits/AnimatedContent';
 import { CountUp } from '../../components/reactbits/CountUp';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -72,58 +80,105 @@ export function AdminEventsPage() {
   return (
     <section>
       <PageHeader
+        eyebrow="Operations Console"
         title="Admin Event Management"
         subtitle="Manage all upcoming, past, active, and inactive events along with seat capacity."
         actions={
-          <Button variant="primary" onClick={openCreateModal}>
+          <Button variant="primary" size="lg" onClick={openCreateModal}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add Event
           </Button>
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Total Events
-          </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            <CountUp to={metrics.total} />
-          </p>
+      <AnimatedContent distance={18} duration={0.4}>
+        <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-4 shadow-lg shadow-black/25">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Total Events
+            </p>
+            <p className="mt-1 text-2xl font-bold text-white">
+              <CountUp to={metrics.total} />
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800/80 text-slate-200 ring-1 ring-slate-700"
+          >
+            <Calendar className="h-4 w-4" />
+          </span>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Upcoming
-          </p>
-          <p className="mt-1 text-2xl font-bold text-indigo-700">
-            <CountUp to={metrics.upcoming} />
-          </p>
+
+        <div className="flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-4 shadow-lg shadow-black/25">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Upcoming
+            </p>
+            <p className="mt-1 text-2xl font-bold text-violet-300">
+              <CountUp to={metrics.upcoming} />
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30"
+          >
+            <Sparkles className="h-4 w-4" />
+          </span>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Past
-          </p>
-          <p className="mt-1 text-2xl font-bold text-amber-700">
-            <CountUp to={metrics.past} />
-          </p>
+
+        <div className="flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-4 shadow-lg shadow-black/25">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Past
+            </p>
+            <p className="mt-1 text-2xl font-bold text-amber-300">
+              <CountUp to={metrics.past} />
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30"
+          >
+            <Clock className="h-4 w-4" />
+          </span>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Active
-          </p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">
-            <CountUp to={metrics.active} />
-          </p>
+
+        <div className="flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-4 shadow-lg shadow-black/25">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Active
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-300">
+              <CountUp to={metrics.active} />
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+          </span>
         </div>
-        <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:col-span-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Inactive
-          </p>
-          <p className="mt-1 text-2xl font-bold text-slate-600">
-            <CountUp to={metrics.inactive} />
-          </p>
+
+        <div className="col-span-2 flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-4 shadow-lg shadow-black/25 sm:col-span-1">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Inactive
+            </p>
+            <p className="mt-1 text-2xl font-bold text-slate-300">
+              <CountUp to={metrics.inactive} />
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800/80 text-slate-400 ring-1 ring-slate-700"
+          >
+            <PauseCircle className="h-4 w-4" />
+          </span>
+          </div>
         </div>
-      </div>
+      </AnimatedContent>
 
       {error && (
         <div className="mb-6">
@@ -153,12 +208,14 @@ export function AdminEventsPage() {
           }
         />
       ) : (
-        <AdminEventTable
-          events={events}
-          onEdit={openEditModal}
-          onAddSeats={(evt) => setSeatsEvent(evt)}
-          onDelete={(evt) => setDeletingEvent(evt)}
-        />
+        <AnimatedContent distance={20} duration={0.42} delay={0.06}>
+          <AdminEventTable
+            events={events}
+            onEdit={openEditModal}
+            onAddSeats={(evt) => setSeatsEvent(evt)}
+            onDelete={(evt) => setDeletingEvent(evt)}
+          />
+        </AnimatedContent>
       )}
 
       <EventFormModal

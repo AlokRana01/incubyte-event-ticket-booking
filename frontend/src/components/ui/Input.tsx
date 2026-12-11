@@ -20,11 +20,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <div className="space-y-1.5">
       <label
         htmlFor={inputId}
-        className="block text-sm font-medium text-slate-700"
+        className="block text-sm font-medium text-slate-200"
       >
         {label}
         {required && (
-          <span className="ml-0.5 text-rose-600" aria-hidden="true">
+          <span className="ml-0.5 text-rose-400" aria-hidden="true">
             *
           </span>
         )}
@@ -38,10 +38,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-describedby={
             error ? errorId : helperText ? helperId : undefined
           }
-          className={`block w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 ${
+          className={`block h-10 w-full rounded-lg border bg-[#120a24] px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 ${
             error
-              ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
-              : 'border-slate-300 focus:border-indigo-600 focus:ring-indigo-100'
+              ? 'border-rose-500/80 focus:border-rose-400 focus:ring-rose-500/25'
+              : 'border-[#2e2249] focus:border-violet-500 focus:ring-violet-500/25'
           } ${rightElement ? 'pr-10' : ''} ${className}`}
           {...rest}
         />
@@ -52,12 +52,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         )}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-xs font-medium text-rose-600">
+        <p id={errorId} role="alert" className="text-xs font-medium text-rose-400">
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p id={helperId} className="text-xs text-slate-500">
+        <p id={helperId} className="text-xs text-slate-400">
           {helperText}
         </p>
       )}

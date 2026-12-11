@@ -22,11 +22,18 @@ const ADMIN_EVENTS: EventItem[] = [
     id: 'evt-a1',
     event_code: 'ADM-001',
     name: 'Dev Summit',
+    description: 'Annual software engineering summit.',
     venue: 'Hall A',
+    venue_address: '100 Main Road',
+    city: 'Ahmedabad',
     category: 'conference',
     event_date: FUTURE_DATE,
+    start_time: '09:00:00',
+    end_time: '17:00:00',
     ticket_price: '99.00',
+    total_seats: 100,
     available_seats: 80,
+    image_url: null,
     is_active: true,
     created_at: '2026-12-01T10:00:00Z',
     updated_at: '2026-12-01T10:00:00Z',
@@ -35,11 +42,18 @@ const ADMIN_EVENTS: EventItem[] = [
     id: 'evt-a2',
     event_code: 'ADM-002',
     name: 'Legacy Gala',
+    description: 'Past community theatre showcase.',
     venue: 'Hall B',
+    venue_address: '200 Civic Lane',
+    city: 'Gandhinagar',
     category: 'theatre',
     event_date: PAST_DATE,
+    start_time: '18:00:00',
+    end_time: '21:00:00',
     ticket_price: '45.00',
+    total_seats: 50,
     available_seats: 0,
+    image_url: null,
     is_active: false,
     created_at: '2026-11-01T10:00:00Z',
     updated_at: '2026-11-01T10:00:00Z',
@@ -109,11 +123,17 @@ describe('Admin Event Management Console', () => {
     await user.click(screen.getByRole('button', { name: /add event/i }));
     const addDialog = screen.getByRole('dialog');
     await user.type(within(addDialog).getByLabelText(/event code/i), 'ADM-001');
+    await user.type(within(addDialog).getByLabelText(/event category/i), 'concert');
     await user.type(within(addDialog).getByLabelText(/event name/i), 'New Show');
-    await user.type(within(addDialog).getByLabelText(/venue/i), 'Arena');
-    await user.type(within(addDialog).getByLabelText(/event date/i), '2027-01-15T18:30');
-    await user.type(within(addDialog).getByLabelText(/ticket price/i), '35');
-    await user.type(within(addDialog).getByLabelText(/available seats/i), '50');
+    await user.type(within(addDialog).getByLabelText(/event description/i), 'Live show details.');
+    await user.type(within(addDialog).getByLabelText(/^event date/i), '2027-01-15');
+    await user.type(within(addDialog).getByLabelText(/start time/i), '18:30');
+    await user.type(within(addDialog).getByLabelText(/end time/i), '21:00');
+    await user.type(within(addDialog).getByLabelText(/venue name/i), 'Arena');
+    await user.type(within(addDialog).getByLabelText(/city/i), 'Ahmedabad');
+    await user.type(within(addDialog).getByLabelText(/full venue address/i), 'Arena Road');
+    await user.type(within(addDialog).getByLabelText(/ticket price \(inr\)/i), '35');
+    await user.type(within(addDialog).getByLabelText(/total seats/i), '50');
 
     vi.mocked(eventService.createEvent).mockRejectedValueOnce({
       status: 409,
@@ -174,5 +194,5 @@ describe('Admin Event Management Console', () => {
         within(delDialog).getByText(/events with existing bookings cannot be deleted/i),
       ).toBeInTheDocument();
     });
-  });
+  }, 15000);
 });

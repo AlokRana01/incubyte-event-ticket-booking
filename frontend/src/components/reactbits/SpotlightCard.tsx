@@ -12,7 +12,7 @@ interface SpotlightCardProps extends HTMLAttributes<HTMLDivElement> {
 export function SpotlightCard({
   children,
   className = '',
-  spotlightColor = 'rgba(79, 70, 229, 0.08)',
+  spotlightColor = 'rgba(139, 92, 246, 0.18)',
   ...rest
 }: SpotlightCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function SpotlightCard({
         if (!prefersReducedMotion) setOpacity(1);
       }}
       onMouseLeave={() => setOpacity(0)}
-      className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-[#271e37] bg-[#0d071b] shadow-lg shadow-black/40 ${className}`}
       {...rest}
     >
       {!prefersReducedMotion && (

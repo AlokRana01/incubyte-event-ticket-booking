@@ -3,9 +3,9 @@ export function formatCurrency(amount: string | number): string {
   if (Number.isNaN(numeric)) {
     return String(amount);
   }
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
   }).format(numeric);
 }
 

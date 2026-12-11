@@ -9,6 +9,7 @@ import { Input } from '../src/components/ui/Input';
 import { LoadingSkeleton } from '../src/components/ui/LoadingSkeleton';
 import { LoadingSpinner } from '../src/components/ui/LoadingSpinner';
 import { Modal } from '../src/components/ui/Modal';
+import { formatCurrency } from '../src/utils/formatters';
 
 describe('Reusable UI Components', () => {
   it('renders Button loading/disabled state and Badge variants', () => {
@@ -67,5 +68,12 @@ describe('Reusable UI Components', () => {
 
     await user.click(screen.getByRole('button', { name: /try again/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('formats prices in Indian Rupees using en-IN grouping', () => {
+    expect(formatCurrency(50)).toBe('₹50.00');
+    expect(formatCurrency('1499')).toBe('₹1,499.00');
+    expect(formatCurrency(100000)).toBe('₹1,00,000.00');
+    expect(formatCurrency(0)).toBe('₹0.00');
   });
 });

@@ -62,14 +62,14 @@ export function DeleteEventDialog({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Delete Event">
       <div className="space-y-4">
-        <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-950">
+        <div className="flex items-start gap-3 rounded-xl border border-rose-500/35 bg-rose-950/40 p-4 text-rose-100">
           <AlertTriangle
-            className="mt-0.5 h-5 w-5 shrink-0 text-rose-600"
+            className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
             aria-hidden="true"
           />
           <div className="text-sm">
-            <p className="font-semibold">Confirm event deletion</p>
-            <p className="mt-0.5 text-rose-900">
+            <p className="font-semibold text-white">Confirm event deletion</p>
+            <p className="mt-0.5 text-rose-200/90">
               You are about to permanently remove{' '}
               <strong>{event.name}</strong> ({event.event_code}). Events that
               already have bookings cannot be deleted.
@@ -77,20 +77,26 @@ export function DeleteEventDialog({
           </div>
         </div>
 
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-400">
           Scheduled for {formatDateTime(event.event_date)} at {event.venue}.
         </p>
 
         {error && <ErrorBanner title="Delete blocked" message={error} />}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <Button
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="w-full sm:w-auto"
+          >
             Cancel
           </Button>
           <Button
             variant="danger"
             isLoading={isSubmitting}
             onClick={handleConfirm}
+            className="w-full sm:w-auto"
           >
             Confirm Delete
           </Button>

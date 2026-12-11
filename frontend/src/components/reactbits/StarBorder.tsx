@@ -14,14 +14,14 @@ interface StarBorderProps {
  */
 export function StarBorder({
   as: Component = 'div',
-  color = '#4F46E5',
+  color = '#a78bfa',
   speed = '6s',
   className = '',
   children,
 }: StarBorderProps) {
   return (
     <Component
-      className={`relative inline-block overflow-hidden rounded-xl p-[1px] ${className}`}
+      className={`relative inline-flex overflow-hidden rounded-xl p-[1px] ${className}`}
     >
       <div
         aria-hidden="true"
@@ -39,7 +39,7 @@ export function StarBorder({
           animationDuration: speed,
         }}
       />
-      <div className="relative z-10 rounded-[11px] bg-white">{children}</div>
+      <div className="relative z-10 w-full rounded-[11px] bg-[#0d071b]">{children}</div>
     </Component>
   );
 }

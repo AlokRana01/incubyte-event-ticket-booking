@@ -9,12 +9,12 @@ interface BadgeProps {
 }
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
-  brand: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  secondary: 'bg-teal-50 text-teal-700 ring-teal-200',
-  success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  warning: 'bg-amber-50 text-amber-800 ring-amber-200',
-  danger: 'bg-rose-50 text-rose-700 ring-rose-200',
-  neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
+  brand: 'bg-violet-500/15 text-violet-300 ring-violet-500/30',
+  secondary: 'bg-teal-500/15 text-teal-300 ring-teal-500/30',
+  success: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
+  warning: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
+  danger: 'bg-rose-500/15 text-rose-300 ring-rose-500/30',
+  neutral: 'bg-slate-800/80 text-slate-300 ring-slate-700',
 };
 
 export function Badge({

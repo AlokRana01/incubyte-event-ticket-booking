@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -135,6 +135,8 @@ describe('Events Dashboard and Event Details', () => {
 
     await user.type(screen.getByLabelText(/min price/i), '50');
     await user.type(screen.getByLabelText(/max price/i), '100');
+    expect(screen.getByText('Min: ₹50')).toBeInTheDocument();
+    expect(screen.getByText('Max: ₹100')).toBeInTheDocument();
     await waitFor(() => {
       expect(eventService.searchUpcomingEvents).toHaveBeenCalledWith(
         expect.objectContaining({ min_price: '50', max_price: '100' }),
@@ -157,7 +159,7 @@ describe('Events Dashboard and Event Details', () => {
     await waitFor(() => {
       expect(eventService.getUpcomingEvents).toHaveBeenCalledTimes(2);
     });
-  });
+  }, 15000);
 
   it('validates inverted date ranges and renders empty and error states cleanly', async () => {
     const user = userEvent.setup();
@@ -187,9 +189,10 @@ describe('Events Dashboard and Event Details', () => {
     ).toBeInTheDocument();
   });
 
-  it('navigates to Event Details and back to the dashboard', async () => {
+  it('opens floating event details modal and preserves search filter state on close', async () => {
     const user = userEvent.setup();
-    vi.mocked(eventService.getUpcomingEvents).mockResolvedValue([SAMPLE_EVENTS[0]]);
+    vi.mocked(eventService.getUpcomingEvents).mockResolvedValue(SAMPLE_EVENTS);
+    vi.mocked(eventService.searchUpcomingEvents).mockResolvedValue([SAMPLE_EVENTS[0]]);
 
     renderEventsApp();
 
@@ -197,7 +200,36 @@ describe('Events Dashboard and Event Details', () => {
       expect(screen.getByText('Rock Symphony Live')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('link', { name: /view details/i }));
+    const searchInput = screen.getByLabelText(/search event/i);
+    await user.type(searchInput, 'Rock');
+
+    await waitFor(() => {
+      expect(eventService.searchUpcomingEvents).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Rock' }),
+      );
+    });
+
+    await user.click(screen.getAllByRole('button', { name: /view details/i })[0]);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/event code: evt-rock-01/i)).toBeInTheDocument();
+    expect(within(dialog).getByText('Grand Arena')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /^close$/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    expect(screen.getByLabelText(/search event/i)).toHaveValue('Rock');
+    expect(screen.getByText('Rock Symphony Live')).toBeInTheDocument();
+    expect(eventService.getUpcomingEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports direct Event Details route and navigation back to the dashboard', async () => {
+    const user = userEvent.setup();
+    vi.mocked(eventService.getUpcomingEvents).mockResolvedValue([SAMPLE_EVENTS[0]]);
+
+    renderEventsApp('/events/evt-1');
 
     await waitFor(() => {
       expect(

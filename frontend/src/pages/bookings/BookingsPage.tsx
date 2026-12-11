@@ -1,9 +1,10 @@
-import { Ticket } from 'lucide-react';
+import { CheckCircle2, Ticket, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookingCard } from '../../components/bookings/BookingCard';
 import { CancelBookingDialog } from '../../components/bookings/CancelBookingDialog';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { AnimatedContent } from '../../components/reactbits/AnimatedContent';
 import { AnimatedList } from '../../components/reactbits/AnimatedList';
 import { CountUp } from '../../components/reactbits/CountUp';
 import { Button } from '../../components/ui/Button';
@@ -62,8 +63,9 @@ export function BookingsPage() {
   return (
     <section>
       <PageHeader
+        eyebrow="Reservation History"
         title="My Bookings"
-        subtitle="Track your confirmed reservations, price snapshots, and cancellations."
+        subtitle="Track your confirmed ticket passes, price snapshots, and pre-event cancellations."
         actions={
           <Link to="/events">
             <Button variant="outline">Browse Events</Button>
@@ -71,37 +73,65 @@ export function BookingsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Total Bookings
-          </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            <CountUp to={counts.ALL} />
-          </p>
+      <AnimatedContent distance={18} duration={0.4}>
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-5 shadow-lg shadow-black/25">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Total Bookings
+              </p>
+              <p className="mt-1 text-3xl font-bold text-white">
+                <CountUp to={counts.ALL} />
+              </p>
+            </div>
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800/80 text-slate-200 ring-1 ring-slate-700"
+            >
+              <Ticket className="h-5 w-5" />
+            </span>
+          </div>
+
+          <div className="flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-5 shadow-lg shadow-black/25">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Confirmed
+              </p>
+              <p className="mt-1 text-3xl font-bold text-emerald-400">
+                <CountUp to={counts.CONFIRMED} />
+              </p>
+            </div>
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
+            >
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+          </div>
+
+          <div className="flex h-full items-center justify-between rounded-2xl border border-[#271e37] bg-[#0d071b] p-5 shadow-lg shadow-black/25">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Cancelled
+              </p>
+              <p className="mt-1 text-3xl font-bold text-rose-400">
+                <CountUp to={counts.CANCELLED} />
+              </p>
+            </div>
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30"
+            >
+              <XCircle className="h-5 w-5" />
+            </span>
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Confirmed
-          </p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">
-            <CountUp to={counts.CONFIRMED} />
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Cancelled
-          </p>
-          <p className="mt-1 text-2xl font-bold text-rose-700">
-            <CountUp to={counts.CANCELLED} />
-          </p>
-        </div>
-      </div>
+      </AnimatedContent>
 
       <div
         role="tablist"
         aria-label="Filter bookings by status"
-        className="mb-6 inline-flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs"
+        className="mb-6 flex w-full flex-wrap gap-1.5 rounded-2xl border border-[#271e37] bg-[#0d071b] p-1.5 shadow-xs sm:inline-flex sm:w-auto"
       >
         {(
           [
@@ -118,10 +148,10 @@ export function BookingsPage() {
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveTab(tab.key)}
-              className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+              className={`flex-1 cursor-pointer rounded-xl px-4 py-2 text-center text-sm font-medium transition-all sm:flex-initial ${
                 selected
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-violet-600 text-white shadow-xs'
+                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
               }`}
             >
               {tab.label}

@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { addEventSeats } from '../../services/eventService';
@@ -38,6 +39,13 @@ export function AddSeatsModal({
 
   if (!event) return null;
 
+  const parsedSeats = Number(seatsInput);
+  const isValidPreview =
+    seatsInput.trim() !== '' && Number.isInteger(parsedSeats) && parsedSeats >= 1;
+  const projectedTotal = isValidPreview
+    ? event.available_seats + parsedSeats
+    : event.available_seats;
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitError(null);
@@ -71,14 +79,24 @@ export function AddSeatsModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Add Event Seats">
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-          <p className="font-semibold text-slate-900">{event.name}</p>
-          <p className="mt-1 text-slate-600">
-            Current available seats:{' '}
-            <strong className="tabular-nums text-slate-900">
-              {event.available_seats}
-            </strong>
-          </p>
+        <div className="rounded-xl border border-[#271e37] bg-[#130b26] p-4 text-sm">
+          <p className="font-semibold text-white">{event.name}</p>
+          <p className="mt-1 font-mono text-xs text-slate-400">{event.event_code}</p>
+          <div className="mt-3 flex items-center gap-3 border-t border-[#271e37] pt-3">
+            <div>
+              <p className="text-xs text-slate-400">Current seats</p>
+              <p className="text-base font-bold tabular-nums text-white">
+                {event.available_seats}
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 text-slate-500" aria-hidden="true" />
+            <div>
+              <p className="text-xs text-teal-400">New capacity</p>
+              <p className="text-base font-bold tabular-nums text-teal-300">
+                {projectedTotal}
+              </p>
+            </div>
+          </div>
         </div>
 
         {submitError && (
@@ -100,11 +118,21 @@ export function AddSeatsModal({
           required
         />
 
-        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <Button
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="w-full sm:w-auto"
+          >
             Cancel
           </Button>
-          <Button type="submit" variant="secondary" isLoading={isSubmitting}>
+          <Button
+            type="submit"
+            variant="secondary"
+            isLoading={isSubmitting}
+            className="w-full sm:w-auto"
+          >
             Add Seats
           </Button>
         </div>

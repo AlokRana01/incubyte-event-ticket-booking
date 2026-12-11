@@ -98,7 +98,7 @@ describe('Booking Workflow', () => {
     await user.click(screen.getByRole('button', { name: /book tickets/i }));
     const dialog = screen.getByRole('dialog');
     expect(dialog).toBeInTheDocument();
-    expect(within(dialog).getByText('$50.00')).toBeInTheDocument();
+    expect(within(dialog).getByText('₹50.00')).toBeInTheDocument();
 
     // Invalid quantity > available seats
     const qtyInput = screen.getByLabelText(/number of tickets/i);
@@ -109,10 +109,10 @@ describe('Booking Workflow', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /confirm booking/i })).toBeDisabled();
 
-    // Valid quantity = 2 updates preview total to $100.00
+    // Valid quantity = 2 updates preview total to ₹100.00
     await user.clear(qtyInput);
     await user.type(qtyInput, '2');
-    expect(screen.getByText('$100.00')).toBeInTheDocument();
+    expect(screen.getByText('₹100.00')).toBeInTheDocument();
 
     vi.mocked(eventService.getUpcomingEvents).mockResolvedValueOnce([
       { ...SAMPLE_EVENT, available_seats: 3 },

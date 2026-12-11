@@ -1,18 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #4f46e5;
-  --color-brand-hover: #4338ca;
-  --color-secondary: #0d9488;
-  --color-surface: #f8fafc;
+  --color-brand: #8b5cf6;
+  --color-brand-hover: #7c3aed;
+  --color-secondary: #14b8a6;
+  --color-surface: #060010;
 }
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #060010;
+    background-image:
+      radial-gradient(at 15% 0%, rgba(139, 92, 246, 0.14) 0px, transparent 50%),
+      radial-gradient(at 88% 8%, rgba(20, 184, 166, 0.08) 0px, transparent 45%);
+    color: #f8fafc;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: rgba(139, 92, 246, 0.35);
+    color: #f5f3ff;
   }
 }
 
@@ -38,6 +50,27 @@
   }
 }
 
+@keyframes gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes shiny-sweep {
+  0% {
+    background-position: 120% 0%;
+  }
+  100% {
+    background-position: -120% 0%;
+  }
+}
+
 .animate-star-bottom {
   animation: star-movement-bottom linear infinite alternate;
 }
@@ -46,9 +79,21 @@
   animation: star-movement-top linear infinite alternate;
 }
 
+.animate-gradient-flow {
+  background-size: 220% 220%;
+  animation: gradient-flow 7s ease infinite;
+}
+
+.animate-shiny-sweep {
+  background-size: 220% 100%;
+  animation: shiny-sweep 4.5s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-star-bottom,
-  .animate-star-top {
+  .animate-star-top,
+  .animate-gradient-flow,
+  .animate-shiny-sweep {
     animation: none !important;
   }
 }

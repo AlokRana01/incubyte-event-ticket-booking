@@ -5,8 +5,10 @@ export interface BookingEventSummary {
   event_code: string;
   name: string;
   venue: string;
+  city?: string | null;
   category: string;
   event_date: string;
+  image_url?: string | null;
   is_active: boolean;
 }
 
