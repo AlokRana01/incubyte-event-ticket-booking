@@ -22,7 +22,21 @@ frontend/dist/
 frontend/.vite/
 coverage/
 
-# Logs & OS
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs, OS & IDE
 *.log
 .DS_Store
 Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Runtime uploaded event images (sample posters stay tracked)
+backend/uploads/events/*
+!backend/uploads/events/.gitkeep
