@@ -2,12 +2,13 @@
 
 Full-stack Event Ticket Booking System built for the Incubyte TDD Assessment using FastAPI, SQLAlchemy 2.x, PostgreSQL, Alembic, Pytest, React, TypeScript, and Tailwind CSS.
 
-## Implemented Scope (Phases 1–4)
+## Implemented Scope (Phases 1–5)
 
 - **Phase 1**: FastAPI + PostgreSQL + Alembic backend and React + TypeScript + Vite + Tailwind CSS frontend initialization.
 - **Phase 2**: `User` model, Argon2id password hashing, HS256 JWT authentication, role-based access control (`USER`, `ADMIN`), and development-only admin seed CLI (`python -m app.cli.seed_admin`).
 - **Phase 3**: `Event` model, unique `event_code`, upcoming event listing, multi-filter search, and admin-only event CRUD.
 - **Phase 4**: Transaction-safe Booking Engine backend with PostgreSQL row-level locking (`SELECT ... FOR UPDATE`), backend price calculation, price snapshot persistence, and booking history/detail APIs.
+- **Phase 5**: Atomic Booking Cancellation and Inventory Restoration (`POST /api/bookings/{booking_id}/cancel`) with owner-only authorization, event start-time checks, and concurrent double-cancellation protection.
 
 ---
 
@@ -76,6 +77,7 @@ Database `CHECK` constraints enforce:
 | `GET` | `/api/bookings/` | Authenticated (`USER` / `ADMIN`) | List caller's booking history |
 | `GET` | `/api/bookings/me` | Authenticated (`USER` / `ADMIN`) | List logged-in user's bookings |
 | `GET` | `/api/bookings/{booking_id}` | Owner or `ADMIN` | Get single booking details |
+| `POST` | `/api/bookings/{booking_id}/cancel` | Booking owner only | Cancel confirmed booking & restore seats |
 | `POST` | `/api/events/{event_id}/book` | Authenticated (`USER` / `ADMIN`) | Book tickets for event (`tickets`) |
 | `POST` | `/api/events/{event_id}/add-seats` | `ADMIN` only | Add seats to an event (`seats`) |
 
@@ -83,9 +85,59 @@ Database `CHECK` constraints enforce:
 
 | Status | Condition |
 |---|---|
-| `400 Bad Request` | Event is inactive/cancelled or event start time has passed |
+| `400 Bad Request` | Event is inactive/cancelled or event start time has passed on booking |
 | `401 Unauthorized` | Missing, invalid, or expired JWT Bearer token |
-| `403 Forbidden` | Accessing another user's booking or non-admin calling admin-only routes |
+| `403 Forbidden` | Accessing/cancelling another user's booking or non-admin calling admin-only routes |
 | `404 Not Found` | Event ID or booking ID does not exist |
-| `409 Conflict` | Requested quantity exceeds `available_seats`, or deleting an event with existing bookings |
+| `409 Conflict` | Insufficient seats, already cancelled, cancelling after event start, or deleting an event with existing bookings |
 | `422 Unprocessable Entity` | Invalid UUID, zero/negative/non-integer quantity, or missing fields |
+
+---
+
+## Booking Cancellation Architecture (Phase 5)
+
+### Cancellation Workflow & Eligibility
+
+1. Authenticated user calls `POST /api/bookings/{booking_id}/cancel`.
+2. Within a single PostgreSQL transaction in `booking_service.cancel_booking`:
+   - Reads the immutable `event_id` for `booking_id` (`404` if missing).
+   - Acquires PostgreSQL row-level locks in canonical order: `events` row first (`SELECT ... FOR UPDATE`), then `bookings` row (`SELECT ... FOR UPDATE`), matching `create_booking` to prevent deadlocks.
+   - Verifies strict owner-only authorization (`booking.user_id == current_user.id`, returning `403` for other users including non-owner admins).
+   - Verifies `booking.booking_status == CONFIRMED` (`409` if already `CANCELLED`).
+   - Verifies `event.event_date > now(UTC)` (`409` if the event has already started).
+   - Updates `booking_status` to `CANCELLED` (preserving original `quantity`, `unit_price`, `total_amount`, and history) and atomically restores `event.available_seats += booking.quantity`.
+   - Commits both changes together; any failure triggers `db.rollback()`.
+
+### Example Cancellation Request & Response
+
+**Request**
+
+```http
+POST /api/bookings/11111111-2222-3333-4444-555555555555/cancel
+Authorization: Bearer <jwt_access_token>
+```
+
+**Response (`200 OK`)**
+
+```json
+{
+  "id": "11111111-2222-3333-4444-555555555555",
+  "booking_reference": "BKG-A1B2C3D4E5F6",
+  "user_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "event_id": "99999999-8888-7777-6666-555555555555",
+  "quantity": 2,
+  "unit_price": "49.99",
+  "total_amount": "99.98",
+  "booking_status": "CANCELLED",
+  "created_at": "2026-12-11T08:00:00Z",
+  "updated_at": "2026-12-11T08:05:00Z"
+}
+```
+
+**Conflict Response (`409 Conflict` when already cancelled)**
+
+```json
+{
+  "detail": "Booking is already cancelled."
+}
+```

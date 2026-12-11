@@ -10,10 +10,13 @@ from app.models.user import User
 from app.schemas.booking import BookingCreateRequest, BookingResponse
 from app.services.booking_service import (
     BookingAccessDeniedError,
+    BookingAlreadyCancelledError,
+    BookingCancellationNotAllowedError,
     BookingNotFoundError,
     EventNotBookableError,
     InsufficientSeatsError,
     InvalidBookingQuantityError,
+    cancel_booking,
     create_booking,
     get_booking_for_caller,
     list_user_bookings,
@@ -137,5 +140,39 @@ def get_booking_detail_endpoint(
     except BookingAccessDeniedError as exc:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/{booking_id}/cancel",
+    response_model=BookingResponse,
+    status_code=status.HTTP_200_OK,
+)
+def cancel_booking_endpoint(
+    booking_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Booking:
+    """Cancel the authenticated user's own booking and restore event inventory."""
+    try:
+        return cancel_booking(
+            db,
+            booking_id=booking_id,
+            user_id=current_user.id,
+        )
+    except BookingNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except BookingAccessDeniedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(exc),
+        ) from exc
+    except (BookingAlreadyCancelledError, BookingCancellationNotAllowedError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
         ) from exc

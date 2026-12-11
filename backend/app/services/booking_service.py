@@ -35,6 +35,14 @@ class BookingAccessDeniedError(Exception):
     """Raised when a user tries to access another user's booking."""
 
 
+class BookingAlreadyCancelledError(Exception):
+    """Raised when attempting to cancel a booking that is already cancelled."""
+
+
+class BookingCancellationNotAllowedError(Exception):
+    """Raised when a booking cannot be cancelled due to event timing rules."""
+
+
 def _generate_booking_reference() -> str:
     """Generate a unique human-readable booking reference."""
     return f"BKG-{secrets.token_hex(6).upper()}"
@@ -129,4 +137,49 @@ def get_booking_for_caller(
         raise BookingNotFoundError("Booking not found.")
     if booking.user_id != caller.id and caller.role != UserRole.ADMIN:
         raise BookingAccessDeniedError("You do not have permission to access this booking.")
+    return booking
+
+
+def cancel_booking(
+    db: Session,
+    *,
+    booking_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> Booking:
+    """Atomically cancel a confirmed booking and restore event seat inventory.
+
+    Acquires PostgreSQL row-level locks in the canonical order (events -> bookings)
+    consistent with create_booking to prevent deadlocks and double restoration.
+    """
+    try:
+        event_id = db.scalar(select(Booking.event_id).where(Booking.id == booking_id))
+        if event_id is None:
+            raise BookingNotFoundError("Booking not found.")
+
+        event = db.scalar(
+            select(Event).where(Event.id == event_id).with_for_update(),
+        )
+        booking = db.scalar(
+            select(Booking).where(Booking.id == booking_id).with_for_update(),
+        )
+        if event is None or booking is None:
+            raise BookingNotFoundError("Booking not found.")
+
+        if booking.user_id != user_id:
+            raise BookingAccessDeniedError("You can only cancel your own bookings.")
+        if booking.booking_status == BookingStatus.CANCELLED:
+            raise BookingAlreadyCancelledError("Booking is already cancelled.")
+        if event.event_date <= datetime.now(UTC):
+            raise BookingCancellationNotAllowedError(
+                "Cannot cancel a booking after the event has started.",
+            )
+
+        booking.booking_status = BookingStatus.CANCELLED
+        event.available_seats += booking.quantity
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(booking)
     return booking
