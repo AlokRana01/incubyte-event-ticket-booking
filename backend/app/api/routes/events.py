@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_admin
@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.booking import BookingResponse, EventAddSeatsRequest, EventBookRequest
 from app.schemas.event import (
     EventCreateRequest,
+    EventImageUploadResponse,
     EventResponse,
     EventSearchFilters,
     EventUpdateRequest,
@@ -28,6 +29,11 @@ from app.services.event_service import (
     list_upcoming_events,
     search_upcoming_events,
     update_event,
+)
+from app.services.upload_service import (
+    ImageTooLargeError,
+    InvalidImageError,
+    save_event_poster,
 )
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -91,6 +97,31 @@ def list_all_events_admin_endpoint(
 ) -> list[Event]:
     """List all events including past and inactive events (Admin only)."""
     return list_all_events(db)
+
+
+@router.post(
+    "/upload-image",
+    response_model=EventImageUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_event_image_endpoint(
+    file: UploadFile = File(...),
+    _: User = Depends(require_admin),
+) -> EventImageUploadResponse:
+    """Upload a validated JPG, PNG, or WebP poster image for an event (Admin only)."""
+    try:
+        image_url = await save_event_poster(file)
+    except ImageTooLargeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=str(exc),
+        ) from exc
+    except InvalidImageError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    return EventImageUploadResponse(image_url=image_url)
 
 
 @router.put(

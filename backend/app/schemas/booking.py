@@ -35,8 +35,10 @@ class BookingEventSummary(BaseModel):
     event_code: str
     name: str
     venue: str
+    city: str | None = None
     category: str
     event_date: datetime
+    image_url: str | None = None
     is_active: bool
 
 

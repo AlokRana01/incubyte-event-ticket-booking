@@ -559,6 +559,47 @@ async def test_search_by_venue(
     assert [e["event_code"] for e in response.json()] == ["SRCH-2"]
 
 
+async def test_search_by_venue_matches_city_and_address(
+    client: httpx.AsyncClient,
+    db_session: Session,
+) -> None:
+    """Venue filter matches event venue name, city, and full venue address."""
+    user_token = _create_user_and_token(
+        db_session,
+        email="search-city@example.com",
+        role=UserRole.USER,
+    )
+    event = Event(
+        event_code="SRCH-CITY",
+        name="Sabarmati Founders Mixer",
+        venue="Riverfront Centre West",
+        city="Ahmedabad",
+        venue_address="Sabarmati Riverfront Promenade",
+        category="networking",
+        event_date=datetime.now(UTC) + timedelta(days=10),
+        ticket_price=Decimal("0.00"),
+        available_seats=50,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    by_city = await client.get(
+        "/api/events/search",
+        params={"venue": "Ahmedabad"},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert by_city.status_code == 200
+    assert [e["event_code"] for e in by_city.json()] == ["SRCH-CITY"]
+
+    by_addr = await client.get(
+        "/api/events/search",
+        params={"venue": "Promenade"},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert by_addr.status_code == 200
+    assert [e["event_code"] for e in by_addr.json()] == ["SRCH-CITY"]
+
+
 async def test_search_by_category(
     client: httpx.AsyncClient,
     db_session: Session,
@@ -602,6 +643,47 @@ async def test_search_by_date_range(
     )
     assert response.status_code == 200
     assert [e["event_code"] for e in response.json()] == ["SRCH-2"]
+
+
+async def test_search_by_venue_matches_city_and_address(
+    client: httpx.AsyncClient,
+    db_session: Session,
+) -> None:
+    """Venue filter matches event venue name, city, and full venue address."""
+    user_token = _create_user_and_token(
+        db_session,
+        email="search-city@example.com",
+        role=UserRole.USER,
+    )
+    event = Event(
+        event_code="SRCH-CITY",
+        name="Sabarmati Founders Mixer",
+        venue="Riverfront Centre West",
+        city="Ahmedabad",
+        venue_address="Sabarmati Riverfront Promenade",
+        category="networking",
+        event_date=datetime.now(UTC) + timedelta(days=10),
+        ticket_price=Decimal("0.00"),
+        available_seats=50,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    by_city = await client.get(
+        "/api/events/search",
+        params={"venue": "Ahmedabad"},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert by_city.status_code == 200
+    assert [e["event_code"] for e in by_city.json()] == ["SRCH-CITY"]
+
+    by_addr = await client.get(
+        "/api/events/search",
+        params={"venue": "Promenade"},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert by_addr.status_code == 200
+    assert [e["event_code"] for e in by_addr.json()] == ["SRCH-CITY"]
 
 
 async def test_search_by_price_range(

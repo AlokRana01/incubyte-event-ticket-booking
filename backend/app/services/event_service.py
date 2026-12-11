@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -57,11 +57,18 @@ def create_event(db: Session, payload: EventCreateRequest) -> Event:
     event = Event(
         event_code=payload.event_code,
         name=payload.name,
+        description=payload.description,
         venue=payload.venue,
+        venue_address=payload.venue_address,
+        city=payload.city,
         category=payload.category,
         event_date=payload.event_date,
+        start_time=payload.start_time,
+        end_time=payload.end_time,
         ticket_price=payload.ticket_price,
+        total_seats=payload.total_seats,
         available_seats=payload.available_seats,
+        image_url=payload.image_url,
     )
     db.add(event)
     _commit_with_unique_code_check(db, payload.event_code)
@@ -90,8 +97,13 @@ def search_upcoming_events(db: Session, filters: EventSearchFilters) -> list[Eve
             Event.name.ilike(f"%{_escape_like(filters.name.strip())}%", escape="\\"),
         )
     if filters.venue and filters.venue.strip():
+        pattern = f"%{_escape_like(filters.venue.strip())}%"
         stmt = stmt.where(
-            Event.venue.ilike(f"%{_escape_like(filters.venue.strip())}%", escape="\\"),
+            or_(
+                Event.venue.ilike(pattern, escape="\\"),
+                Event.city.ilike(pattern, escape="\\"),
+                Event.venue_address.ilike(pattern, escape="\\"),
+            ),
         )
     if filters.category and filters.category.strip():
         stmt = stmt.where(
@@ -131,11 +143,18 @@ def update_event(
 
     event.event_code = payload.event_code
     event.name = payload.name
+    event.description = payload.description
     event.venue = payload.venue
+    event.venue_address = payload.venue_address
+    event.city = payload.city
     event.category = payload.category
     event.event_date = payload.event_date
+    event.start_time = payload.start_time
+    event.end_time = payload.end_time
     event.ticket_price = payload.ticket_price
+    event.total_seats = payload.total_seats
     event.available_seats = payload.available_seats
+    event.image_url = payload.image_url
 
     _commit_with_unique_code_check(db, payload.event_code)
     db.refresh(event)
@@ -172,6 +191,8 @@ def add_event_seats(
         if event is None:
             raise EventNotFoundError("Event not found.")
         event.available_seats += seats
+        if event.total_seats is not None:
+            event.total_seats += seats
         db.commit()
     except Exception:
         db.rollback()
