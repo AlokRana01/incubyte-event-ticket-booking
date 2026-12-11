@@ -21,8 +21,15 @@ class EventNotFoundError(Exception):
     """Raised when the requested event does not exist."""
 
 
+class EventHasBookingsError(Exception):
+    """Raised when attempting to delete an event referenced by bookings."""
+
+
 def _upcoming_events_query() -> Select[tuple[Event]]:
-    return select(Event).where(Event.event_date >= datetime.now(UTC))
+    return select(Event).where(
+        Event.event_date >= datetime.now(UTC),
+        Event.is_active.is_(True),
+    )
 
 
 def _escape_like(value: str) -> str:
@@ -130,10 +137,39 @@ def update_event(
 
 
 def delete_event(db: Session, event_id: uuid.UUID) -> None:
-    """Delete an existing event by ID."""
+    """Delete an existing event by ID if it has no associated bookings."""
     event = db.get(Event, event_id)
     if event is None:
         raise EventNotFoundError("Event not found.")
 
     db.delete(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise EventHasBookingsError(
+            "Cannot delete an event that has existing bookings.",
+        ) from exc
+
+
+def add_event_seats(
+    db: Session,
+    *,
+    event_id: uuid.UUID,
+    seats: int,
+) -> Event:
+    """Atomically add seats to an existing event using row-level locking."""
+    try:
+        event = db.scalar(
+            select(Event).where(Event.id == event_id).with_for_update(),
+        )
+        if event is None:
+            raise EventNotFoundError("Event not found.")
+        event.available_seats += seats
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(event)
+    return event

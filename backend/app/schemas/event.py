@@ -100,5 +100,6 @@ class EventResponse(BaseModel):
     event_date: datetime
     ticket_price: Decimal
     available_seats: int
+    is_active: bool
     created_at: datetime
     updated_at: datetime

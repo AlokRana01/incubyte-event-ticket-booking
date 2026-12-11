@@ -5,9 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_admin
+from app.api.routes.bookings import create_booking_or_raise_http
 from app.core.database import get_db
+from app.models.booking import Booking
 from app.models.event import Event
 from app.models.user import User
+from app.schemas.booking import BookingResponse, EventAddSeatsRequest, EventBookRequest
 from app.schemas.event import (
     EventCreateRequest,
     EventResponse,
@@ -16,7 +19,9 @@ from app.schemas.event import (
 )
 from app.services.event_service import (
     DuplicateEventCodeError,
+    EventHasBookingsError,
     EventNotFoundError,
+    add_event_seats,
     create_event,
     delete_event,
     list_upcoming_events,
@@ -117,4 +122,50 @@ def delete_event_endpoint(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
+    except EventHasBookingsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def book_event_tickets_endpoint(
+    event_id: uuid.UUID,
+    payload: EventBookRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Booking:
+    """Book tickets for a specific event (Authenticated users)."""
+    return create_booking_or_raise_http(
+        db,
+        user_id=current_user.id,
+        event_id=event_id,
+        quantity=payload.tickets,
+    )
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventResponse,
+    status_code=status.HTTP_200_OK,
+)
+def add_event_seats_endpoint(
+    event_id: uuid.UUID,
+    payload: EventAddSeatsRequest,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+) -> Event:
+    """Add seat capacity to an event (Admin only)."""
+    try:
+        return add_event_seats(db, event_id=event_id, seats=payload.seats)
+    except EventNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc

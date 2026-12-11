@@ -57,7 +57,7 @@ def db_session(test_engine) -> Generator[Session, None, None]:
         bind=test_engine,
     )
     with test_engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE events, users CASCADE"))
+        conn.execute(text("TRUNCATE TABLE bookings, events, users CASCADE"))
 
     session = testing_session_local()
     try:
